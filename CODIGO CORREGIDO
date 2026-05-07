@@ -1,0 +1,212 @@
+# Problema 1Cine Full - Sistema de Venta de Entradas
+# Estudiante Carolina Sabogal
+#Codigo: 880
+# Fecha: 2026.
+
+FILAS = 5
+ASIENTOS_POR_FILA = 10
+
+def inicializar_sala():
+    """Inicializa la sala como una matriz de 5x10 con todos los asientos disponibles (0)"""
+    # ✅ Corrección: Crear lista independiente para cada fila
+    sala = [[0 for _ in range(ASIENTOS_POR_FILA)] for _ in range(FILAS)]
+    return sala
+
+def mostrar_sala(sala):
+    """Muestra el estado actual de la sala con formato visual"""
+    print("\n" + "="*60)
+    print(" " * 22 + "🎬 ESTADO DE LA SALA 🎬")
+    print("="*60)
+    
+    # Encabezado de números de asiento
+    print("     ", end="")
+    for i in range(1, ASIENTOS_POR_FILA + 1):
+        print(f"{i:3}", end="")
+    print("\n" + " " * 4 + "-" * 35)
+    
+    # Mostrar cada fila con su número
+    for f in range(FILAS):
+        print(f"Fila {f+1}: ", end=" ")
+        for estado in sala[f]:
+            if estado == 0:
+                print(" □ ", end="")  # Disponible
+            elif estado == 1:
+                print(" 🎫", end="")  # Vendido
+            elif estado == 2:
+                print(" ⏳", end="")  # Reservado/Devuelto
+        print()
+    
+    print("="*60)
+    print(" Leyenda: □ = Disponible  |  🎫 = Vendido  |  ⏳ = Reservado")
+    print("="*60)
+
+def validar_asiento(fila, asiento):
+    """Verifica si la fila y el asiento están dentro del rango válido"""
+    # ✅ Corrección: No necesita el parámetro sala
+    if 1 <= fila <= FILAS and 1 <= asiento <= ASIENTOS_POR_FILA:
+        return True
+    return False
+
+def obtener_precio(fila):
+    """Retorna el precio del asiento según la fila"""
+    # ✅ Corrección: Retorna números enteros, no strings
+    if fila == 1 or fila == 2:
+        return 8000
+    elif fila == 3 or fila == 4:
+        return 6000
+    elif fila == 5:
+        return 4000
+    return 0
+
+def vender_asiento(sala, fila, asiento):
+    """
+    Vende un asiento si está disponible
+    Retorna: Precio del asiento si éxito, 0 si error
+    """
+    # Validar que el asiento existe
+    if not validar_asiento(fila, asiento):
+        print("❌ Error: Fila o asiento fuera de rango (1-5 y 1-10)")
+        return 0
+    
+    # Convertir a índices de Python (0-4, 0-9)
+    indice_fila = fila - 1
+    indice_asiento = asiento - 1
+    
+    # Verificar si está disponible
+    if sala[indice_fila][indice_asiento] == 0:
+        sala[indice_fila][indice_asiento] = 1  # Marcar como vendido
+        return obtener_precio(fila)
+    elif sala[indice_fila][indice_asiento] == 1:
+        print("❌ Error: Asiento ya está VENDIDO")
+        return 0
+    elif sala[indice_fila][indice_asiento] == 2:
+        print("❌ Error: Asiento está RESERVADO (en proceso de devolución)")
+        return 0
+    return 0
+
+def devolver_asiento(sala, fila, asiento):
+    """
+    Procesa la devolución/recolección de un asiento
+    Retorna: 
+        >0 = Penalidad aplicada (asiento vendido → reservado)
+        -1 = Devolución completada (reservado → disponible)
+        0 = Error
+    """
+    # Validar que el asiento existe
+    if not validar_asiento(fila, asiento):
+        print("❌ Error: Fila o asiento fuera de rango")
+        return 0
+    
+    # Convertir a índices de Python
+    indice_fila = fila - 1
+    indice_asiento = asiento - 1
+    
+    estado_actual = sala[indice_fila][indice_asiento]
+    precio_base = obtener_precio(fila)
+    
+    # Caso 1: Asiento vendido → marcarlo como reservado (aplica penalidad)
+    if estado_actual == 1:
+        sala[indice_fila][indice_asiento] = 2
+        penalidad = int(precio_base * 0.20)  # 20% del precio original
+        return penalidad
+    
+    # Caso 2: Asiento reservado → liberarlo (devolución completada)
+    elif estado_actual == 2:
+        sala[indice_fila][indice_asiento] = 0
+        return -1
+    
+    # Caso 3: Asiento disponible (no se puede devolver algo no comprado)
+    elif estado_actual == 0:
+        print("❌ Error: No se puede devolver un asiento no vendido")
+        return 0
+    
+    return 0
+
+def solicitar_datos_asiento():
+    """Solicita al usuario fila y asiento, con manejo de errores"""
+    try:
+        fila = int(input("Ingrese el número de Fila (1-5): "))
+        asiento = int(input("Ingrese el número de Asiento (1-10): "))
+        return fila, asiento
+    except ValueError:
+        print("❌ Error: Debe ingresar números enteros")
+        return None, None
+
+def menu_principal():
+    """Función principal que ejecuta el menú interactivo"""
+    # Inicializar variables
+    sala_cine = inicializar_sala()
+    ingreso_neto = 0
+    total_penalidades = 0
+    
+    print("\n" + "="*50)
+    print(" " * 15 + "🎬 BIENVENIDO A CINE FULL 🎬")
+    print("="*50)
+    
+    while True:
+        # Mostrar menú
+        print("\n" + "="*40)
+        print(" " * 12 + "📋 MENÚ PRINCIPAL")
+        print("="*40)
+        print(" 1. 🎫 Venta de Asiento")
+        print(" 2. 🔄 Recolección/Devolución de Asiento")
+        print(" 3. 📊 Mostrar Estado de la Sala")
+        print(" 4. 🚪 Salir")
+        print("="*40)
+        
+        opcion = input("👉 ¿Cuál es su opción? ").strip()
+        
+        # Opción 1: Venta de asiento
+        if opcion == "1":
+            print("\n--- 🎫 VENTA DE ASIENTO ---")
+            fila, asiento = solicitar_datos_asiento()
+            
+            if fila is not None:
+                precio = vender_asiento(sala_cine, fila, asiento)
+                if precio > 0:
+                    ingreso_neto += precio
+                    print(f"✅ ¡Venta exitosa! Asiento F{fila}-A{asiento} vendido por ${precio:,}")
+                elif precio == 0:
+                    print("❌ No se pudo realizar la venta")
+        
+        # Opción 2: Devolución/Recolección
+        elif opcion == "2":
+            print("\n--- 🔄 DEVOLUCIÓN DE ASIENTO ---")
+            fila, asiento = solicitar_datos_asiento()
+            
+            if fila is not None:
+                resultado = devolver_asiento(sala_cine, fila, asiento)
+                
+                if resultado > 0:
+                    total_penalidades += resultado
+                    print(f"⚠️ Devolución procesada. Penalidad aplicada: ${resultado}")
+                    print(f"   El dinero será reembolsado en 5-7 días hábiles")
+                elif resultado == -1:
+                    print(f"✅ ¡Devolución completada! Asiento F{fila}-A{asiento} ahora está disponible")
+                else:
+                    print("❌ No se pudo procesar la devolución")
+        
+        # Opción 3: Mostrar estado de la sala
+        elif opcion == "3":
+            mostrar_sala(sala_cine)
+        
+        # Opción 4: Salir y mostrar resumen
+        elif opcion == "4":
+            print("\n" + "="*50)
+            print(" " * 15 + "📊 RESUMEN DEL DÍA 📊")
+            print("="*50)
+            print(f" 💰 Ingreso Total Neto:      ${ingreso_neto:,}")
+            print(f" ⚠️ Total de Penalidades:     ${total_penalidades:,}")
+            print(f" 📈 Total Ventas Brutas:     ${ingreso_neto + total_penalidades:,}")
+            print("="*50)
+            print(" " * 18 + "👋 ¡GRACIAS POR SU VISITA!")
+            print("="*50 + "\n")
+            break
+        
+        # Opción inválida
+        else:
+            print("❌ Opción no válida. Por favor, ingrese 1, 2, 3 o 4")
+
+# Punto de entrada del programa
+if __name__ == "__main__":
+    menu_principal()
